@@ -7,7 +7,7 @@ ROOT="$HOME/vllm-slo-lab/runs-w2"
 date +%H:%M:%S
 echo "== drivers =="
 pgrep -af "w2-night.sh|w2-cell-chain.sh|wsl/batch.sh|slo-lab run-stage|inference-perf|vllm serve" \
-  | grep -v pgrep | sed -e 's#/home/tun2404/vllm-slo-lab/.venv[^ ]*/bin/##' -e 's#/mnt/d/[^ ]*/scripts/wsl/##' | cut -c1-120 \
+  | grep -v pgrep | sed -e 's#/home/[^/ ]*/vllm-slo-lab/.venv[^ ]*/bin/##' -e 's#/mnt/d/[^ ]*/scripts/wsl/##' | cut -c1-120 \
   || echo "  (nothing running)"
 echo "== gpu =="
 nvidia-smi --query-gpu=memory.used,utilization.gpu,power.draw,temperature.gpu --format=csv,noheader
