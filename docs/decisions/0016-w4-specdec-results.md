@@ -2,7 +2,7 @@
 
 - 日期：2026-09-12（GPU 量測 04:05–16:51，五個 cell）
 - 狀態：已採納；W4 量測結案
-- 協定：ADR 0015；計畫與逐時紀錄：`docs/superpowers/plans/2026-09-11-w4-specdec.md`
+- 協定：ADR 0015
 - 證據：`evidence/raw/w4/<cell>/{closed-loop/seed-1,open-loop/seed-{1,2,3}}/`，smoke 在 `evidence/raw/w4/smoke/`，Windows 端顯存取樣 `evidence/raw/w4/win-vram-2026-09-12.log`；表 `analysis/tables/w4-{fp8,q4b}-specdec/`（`make reproduce` 從證據重建，含 `specdec.json` 的配對表）；圖 `evidence/plots/w4-{tpot,attainment}-vs-rate-{fp8,q4b}.svg`
 
 ## 結果表

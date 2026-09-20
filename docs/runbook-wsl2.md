@@ -31,7 +31,7 @@ FP8 完成：closed-loop（ADR 0006／0007：r_sat = 41.4 rps at 0.82，下界�
 
 ## 整夜無人值守（`scripts/wsl/w2-night.sh`，2026-09-09 起）
 
-執行計畫（逐步、含失敗處置與收尾）：`docs/superpowers/plans/2026-09-10-w2-overnight-run.md`。起跑前 `scripts/wsl/preflight.sh`，停止一切 `scripts/wsl/stop-chain.sh`。
+起跑前 `scripts/wsl/preflight.sh`，停止一切 `scripts/wsl/stop-chain.sh`。
 
 ```bash
 MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-bench -- bash /mnt/d/.../scripts/wsl/w2-night.sh     # DRY=1 只印計畫
@@ -56,7 +56,7 @@ MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-bench -- bash /mnt/d/.../scripts/wsl/w2-nig
 
 ## W3 admission trace（2026-09-11 起，ADR 0012）
 
-執行計畫：`docs/superpowers/plans/2026-09-11-w3-admission-trace.md`。整晚約 11–12 小時 GPU，一次連續時段；不需要 Docker。
+整晚約 11–12 小時 GPU，一次連續時段；不需要 Docker。
 
 ```bash
 MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-bench -- bash /mnt/d/.../scripts/wsl/w3-dryrun.sh            # CPU-only 全流程演練，約 8 分鐘，不用 GPU
@@ -71,7 +71,7 @@ MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-bench -- bash /mnt/d/.../scripts/wsl/run-lo
 
 ## W4 speculative decoding（協定 ADR 0015；量測完成 2026-09-12，結果 ADR 0016）
 
-執行計畫：`docs/superpowers/plans/2026-09-11-w4-specdec.md`。五個 cell 全做約 13 小時 GPU（smoke 0.35 h，每個 cell 約 2.5 h）；拿掉 `q4b-ngram` 與 0.1 × 的點約 9.4 小時（刪減表在 ADR 0015 第 11 條）。**開跑前先把那張表給使用者看。**
+五個 cell 全做約 13 小時 GPU（smoke 0.35 h，每個 cell 約 2.5 h）；拿掉 `q4b-ngram` 與 0.1 × 的點約 9.4 小時（刪減表在 ADR 0015 第 11 條）。**開跑前先把那張表給使用者看。**
 
 ```bash
 MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-bench -- bash /mnt/d/.../scripts/wsl/w4-dryrun.sh            # CPU-only 全流程演練，約 25 分鐘，不用 GPU、不起 vLLM

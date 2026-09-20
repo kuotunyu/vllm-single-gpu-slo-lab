@@ -2,8 +2,7 @@
 
 - 日期：2026-09-11（任何 W4 資料產生之前定案；GPU 時段由使用者另行安排）
 - 狀態：已採納（協定）；量測結果另寫 ADR 0016
-- 計畫：`docs/superpowers/plans/2026-09-11-w4-specdec.md`
-- 依據：`docs/HANDOFF.md`「W4 開工前必須定案的事」1–8 項；規格 §3.1 decoding 軸、§2.2 claim ceiling 4
+- 依據：W4 開工前必須定案的 8 個事項；規格 §3.1 decoding 軸、§2.2 claim ceiling 4
 
 ## 要回答的問題
 

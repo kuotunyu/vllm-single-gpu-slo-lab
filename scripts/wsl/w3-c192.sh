@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FP8 burst-safe cap follow-up (HANDOFF "FP8 突發安全上限補點"; exploratory, NOT preregistered):
+# FP8 burst-safe cap follow-up (ADR 0018; exploratory, NOT preregistered):
 # the W3 hard-cap arm re-run with C = 192 instead of the closed-loop C = 256, replaying the same
 # seeded trace per seed as W3 (burst25 profile, rate_ref 43.67), three seeds, one vLLM session
 # per seed. Promotes to evidence/raw/w3/fp8-c192/trace/seed-N. Launch through run-logged.sh.

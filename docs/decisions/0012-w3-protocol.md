@@ -2,7 +2,6 @@
 
 - 日期：2026-09-11（任何 W3 資料產生之前定案）
 - 狀態：已採納；是 `analysis/preregistration.md`「Admission trace」與「C、Q、T」兩列的實作細節，不改動任何凍結值
-- 計畫：`docs/superpowers/plans/2026-09-11-w3-admission-trace.md`
 
 ## 決定
 

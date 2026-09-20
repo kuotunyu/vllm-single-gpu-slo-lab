@@ -150,6 +150,6 @@ make reproduce                # 從 evidence/ 重建所有表、圖與 run ledge
 
 - 證據規格與資料流：`evidence/README.md`；每個數字的出處、n、CI：`analysis/claims_audit.md`
 - 決策紀錄：`docs/decisions/0001`–`0018`；model card：`docs/model-card.md`；授權：`docs/licences.md`
-- 量測主機的操作：`docs/runbook-wsl2.md`；模組與證據清單：`docs/inventory.md`；交接：`docs/HANDOFF.md`
+- 量測主機的操作：`docs/runbook-wsl2.md`；模組與證據清單：`docs/inventory.md`
 
 相關專案：[`local-inference-bench-gateway`](https://github.com/kuotunyu/local-inference-bench-gateway) 比較桌面級 engine 與 gateway 的 429 語意；本專案只用 vLLM，回答 SLO 下的容量、能耗與流量控制。

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# W3 night (plan docs/superpowers/plans/2026-09-11-w3-admission-trace.md, ADR 0012):
+# W3 night (ADR 0012):
 # a four-minute GPU smoke through the shim, then FP8 and BF16 admission traces, three seeds each.
 # Launch through run-logged.sh so the log lands on ext4. Stages with a manifest are skipped, so
 # relaunching after an interruption resumes. env: DRY (plan only), SKIP_SMOKE.

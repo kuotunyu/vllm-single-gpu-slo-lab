@@ -2,7 +2,7 @@
 
 - 日期：2026-09-11（正式量測 04:31–13:04，18 段）
 - 狀態：已採納；W3 量測結案
-- 協定：ADR 0012（含附錄）；計畫與逐時紀錄：`docs/superpowers/plans/2026-09-11-w3-admission-trace.md`
+- 協定：ADR 0012（含附錄）
 - 證據：`evidence/raw/w3/{fp8,bf16}/trace/seed-{1,2,3}/`；表 `analysis/tables/w3-{fp8,bf16}-admission/`（`make reproduce` 從證據重建）
 
 ## 結果表（3 seeds 平均；各 seed 值在表檔）

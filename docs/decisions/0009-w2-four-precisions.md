@@ -2,7 +2,6 @@
 
 - 日期：2026-09-11（量測連續進行於 2026-09-10 04:35 至 09-11 01:00）
 - 狀態：已採納；W2 量測結案。`analysis/preregistration.md` 的 `--max-num-seqs` 列由本 ADR 補齊
-- 執行計畫與逐時紀錄：`docs/superpowers/plans/2026-09-10-w2-overnight-run.md`（Run log 與 Results 兩節是本 ADR 的原始筆記）
 - 證據：`evidence/raw/w2/{bf16,fp8,awq,gptq,fp8-mbt8192}/`；表 `analysis/tables/w2-*`（`make reproduce` 從證據重建並 diff）；配對品質 `analysis/tables/w2-quality-paired/`
 - 共同條件：RTX 4090（與 Windows 桌面共用）、WSL2、vLLM 0.28.0、Qwen3-8B、`--gpu-memory-utilization 0.82`、`--max-model-len 4096`、`--max-num-batched-tokens 2048`（對照組 8192）、prompt 108 → output 132 tokens、`ignore_eos`；SLO = TTFT p95 ≤ 1 s 且 TPOT p95 ≤ 50 ms
 

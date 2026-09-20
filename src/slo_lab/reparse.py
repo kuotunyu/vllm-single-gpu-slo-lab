@@ -4,7 +4,7 @@ W2's ``records.jsonl`` were adapted while the adapter still took inference-perf'
 ``output_tokens``; 1.45 % of W2's requests were counted short, which inflates their TPOT (ADR 0012
 appendix). The raw ``per_request_lifecycle_metrics.json`` files stayed on the measurement host, so
 every W2 stage can be re-adapted with the server's ``completion_tokens`` and compared, stage by
-stage and at the r_SLO level, before any committed number changes (HANDOFF, W5 item 1).
+stage and at the r_SLO level, before any committed number changes (ADR 0017).
 """
 
 from __future__ import annotations

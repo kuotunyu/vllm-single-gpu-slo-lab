@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# W4 night (plan docs/superpowers/plans/2026-09-11-w4-specdec.md, ADR 0015): a 20-minute GPU smoke on
+# W4 night (ADR 0015): a 20-minute GPU smoke on
 # the two accelerated servers, then the five speculative-decoding cells in value order, every stage
 # through the passthrough shim. Launch through run-logged.sh so the log lands on ext4. Stages with a
 # manifest are skipped, so relaunching after an interruption resumes.

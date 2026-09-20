@@ -1,6 +1,6 @@
 # 解說動畫（Manim Community）
 
-這裡的動畫是**示意**，不是證據：每個數字都讀自 `analysis/tables/` 與 `evidence/raw/`，但影片不進 `make reproduce`、不進 CI、不列入 claims audit 的證據路徑（設計：`docs/superpowers/specs/2026-09-13-w3-admission-animation-design.md`，計畫：`docs/superpowers/plans/2026-09-13-w3-admission-animation.md`）。
+這裡的動畫是**示意**，不是證據：每個數字都讀自 `analysis/tables/` 與 `evidence/raw/`，但影片不進 `make reproduce`、不進 CI、不列入 claims audit 的證據路徑。
 
 ## 安裝（一次）
 
