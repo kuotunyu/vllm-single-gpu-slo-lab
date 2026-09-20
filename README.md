@@ -2,15 +2,23 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![CI](https://github.com/kuotunyu/vllm-single-gpu-slo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/vllm-single-gpu-slo-lab/actions/workflows/ci.yml)
 
-在 SLO 約束下（TTFT p95 ≤ 1 s 且 TPOT p95 ≤ 50 ms），量 Qwen3-8B 在單張 GPU 上的容量、能耗、品質與流量控制：四種精度、三種 admission 策略、speculative decoding。每個數字都由提交的證據以 `make reproduce` 重建，出處在 `analysis/claims_audit.md`。
+一張消費級 GPU 在「不讓使用者等太久」的前提下，每秒最多能服務幾個 LLM 請求？這個專案量的就是這種「守住延遲承諾時的容量」：至少 95 % 的請求要在 1 秒內吐出第一個 token（TTFT）、之後平均每個 token 不超過 50 ms（TPOT），在這個前提下還撐得住的最高每秒請求數。
 
-量測條件：vLLM 0.28、WSL2、一張與桌面共用的 RTX 4090、`--gpu-memory-utilization 0.82`、108 → 132 tokens、open-loop Poisson、每點 3 seeds。數字只對這組條件成立；適用範圍與限制在 `docs/model-card.md`。
+> **TL;DR** — One RTX 4090 serving Qwen3-8B on vLLM: under an SLO of TTFT p95 ≤ 1 s and TPOT p95 ≤ 50 ms, FP8 sustains 26.2 req/s versus 10.26 for BF16 (2.55×) at 42 % of the energy per token, with indistinguishable TMMLU+ quality. Admission control recovers from a burst within 10 s, and speculative decoding speeds up single streams but adds no capacity under a p95 SLO.
+
+![四種精度的 SLO 容量示意動畫](docs/media/w2-knee.gif)
+
+*示意動畫（42 秒）：四種精度的 SLO 容量。本頁三支動畫都只重述表內數字，不是證據（腳本在 `scripts/manim/`；完整版 `docs/media/w2-knee.mp4`）。*
+
+在 SLO 約束下（TTFT p95 ≤ 1 s 且 TPOT p95 ≤ 50 ms），量 Qwen3-8B 在單張 GPU 上的容量、能耗、品質與流量控制：四種精度、三種 admission 策略、speculative decoding。每個數字都由提交的證據以 `make reproduce` 重建（只需 CPU，見[重現性](#重現性)），出處列在數據對照表 `analysis/claims_audit.md`。
+
+量測條件：vLLM 0.28、WSL2、一張與桌面共用的 RTX 4090、`--gpu-memory-utilization 0.82`、108 → 132 tokens、open-loop Poisson、每點 3 seeds。數字只對這組條件成立，見[適用範圍與限制](#適用範圍與限制)。
 
 ## 結果
 
-### 四種精度（W2，ADR 0009）
+### 四種精度：容量、能耗與品質（ADR 0009）
 
-| 精度 | r_SLO（req/s） | r_sat（req/s） | 能耗（Wh／百萬 output token） | TMMLU+ 全集 | 對 BF16 配對差 |
+| 精度 | r_SLO（守住 SLO 的最高 req/s） | r_sat（飽和吞吐，req/s） | 能耗（Wh／百萬 output token） | TMMLU+ 全集 | 對 BF16 配對差 |
 |---|---|---|---|---|---|
 | BF16 | 10.26 | 11.40（`--max-num-seqs` 40 封頂） | 74.6 | 0.5911 | — |
 | **FP8** | **26.2** | 41.35（下界） | **31.2** | **0.5909** | −0.02 pts（p = 0.945） |
@@ -19,14 +27,7 @@
 
 FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區分。4-bit 單流快約 2.5 倍，但飽和吞吐比 FP8 低 27 %，品質顯著下降。r_SLO 是所有 seed attainment ≥ 95 % 的最高 offered rate，膝點由 TPOT 決定、對 TTFT 門檻不敏感（ADR 0007–0008）。
 
-<details><summary>示意動畫（42 秒）</summary>
-
-![W2 示意動畫](docs/media/w2-knee.gif)
-
-動畫只重述表內數字，不是證據（`scripts/manim/`；完整版 `docs/media/w2-knee.mp4`）。
-</details>
-
-### 突發流量下的三種 admission（W3，ADR 0013、0018）
+### 突發流量下的三種 admission（ADR 0013、0018）
 
 1.5 倍、5 分鐘的單峰突發，三種策略重播同一條 trace（3 seeds），整段 SLO attainment：
 
@@ -35,16 +36,16 @@ FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區�
 | FP8（C = 256） | 0.19 | 0.57 | 0.59 |
 | BF16（C = 40） | 0.47 | 0.87 | 0.86 |
 
-限流讓 attainment 提高約 0.4、突發後 10 s 內恢復（原生排隊要 3.5 到 14 分鐘），代價是拒絕 12 到 21 % 的請求。上限 C 必須在突發下仍 TPOT 安全：FP8 的 C 由 256 改 192，突發段 attainment 0.01 → 0.49、整段 0.57 → 0.78、拒絕率只多 1 個百分點（ADR 0018，非預註冊補點）。
+限流讓 attainment 提高約 0.4、突發後 10 s 內恢復（原生排隊要 3.5 到 14 分鐘），代價是拒絕 12 到 21 % 的請求。上限 C 必須在突發下仍 TPOT 安全：FP8 的 C 由 256 改 192，突發段 attainment 0.01 → 0.49、整段 0.57 → 0.78、拒絕率只多 1 個百分點（ADR 0018；這一點是事後補做的量測，不在事前寫定的實驗計畫內）。
 
 <details><summary>示意動畫（61 秒）</summary>
 
-![W3 示意動畫](docs/media/w3-admission-burst.gif)
+![突發流量下三種 admission 策略的示意動畫](docs/media/w3-admission-burst.gif)
 
-動畫只重述表內數字，不是證據（完整版 `docs/media/w3-admission-burst.mp4`）。
+完整版 `docs/media/w3-admission-burst.mp4`。
 </details>
 
-### Speculative decoding（W4，ADR 0016）
+### Speculative decoding（ADR 0016）
 
 | cell | 接受率 | 單流 TPOT | 吞吐比 c = 8 / 32 / 128 / 256 | 同 rate 的 TPOT p95 差 | r_sat（對 none） |
 |---|---|---|---|---|---|
@@ -56,10 +57,20 @@ FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區�
 
 <details><summary>示意動畫（40 秒）</summary>
 
-![W4 示意動畫](docs/media/w4-specdec.gif)
+![Speculative decoding 在不同並行度下的示意動畫](docs/media/w4-specdec.gif)
 
-動畫只重述表內數字，不是證據（完整版 `docs/media/w4-specdec.mp4`）。
+完整版 `docs/media/w4-specdec.mp4`。
 </details>
+
+## 適用範圍與限制
+
+- 只量了一張與 Windows 桌面共用的 RTX 4090（WSL2、vLLM 0.28、108 → 132 tokens）：不外推到其他 GPU、裸機 Linux、其他 prompt 長度或語料，也不宣稱多 replica、擴縮或生產可靠度。
+- 能耗只含 GPU 板卡功耗，是下限；不換算 $／百萬 token，也不做「比 API 便宜」的比較。
+- TMMLU+ 是自跑數字，只用來做精度之間的配對比較，不能與他人的 leaderboard 相比；GPTQ-Int4 的品質數字只屬於所用的第三方 checkpoint。
+- EAGLE-3 只在 Qwen3-4B 上量，8B 只有 n-gram；n-gram 的接受率取決於文本重複程度，這裡的語料是低重複的自然文字。
+- FP8 的 r_sat 是下界、BF16 的 r_sat 受 `--max-num-seqs` 40 封頂；FP8 hard cap 改 C = 192 是事後補做的量測。
+
+完整清單在 `docs/model-card.md` 的「What this does not show」。
 
 ## 實驗方法
 
@@ -71,7 +82,7 @@ FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區�
 
 - **SLO attainment**：量測窗內同時達 TTFT 與 TPOT 門檻的請求比例；5xx、timeout、429 都算未達，分母是 offered。
 - **r_SLO**：open-loop 掃描中所有 seed attainment ≥ 95 % 的最高 offered rate；同一份紀錄另算 TTFT {0.5, 1, 2} s × TPOT {30, 50, 100} ms 的敏感度網格。
-- 定值凍結在 `analysis/preregistration.md`；偏離都有 ADR。
+- SLO 門檻、掃描範圍等定值在量測前就寫定於 `analysis/preregistration.md`；之後的每個偏離都有一份決策紀錄（ADR）。
 
 ```mermaid
 flowchart LR
@@ -148,7 +159,9 @@ make audit-secrets            # 掃 IP／金鑰／token
 make reproduce                # 從 evidence/ 重建所有表、圖與 run ledger，diff 必須為空（CI 每次 push 執行）
 ```
 
-- 證據規格與資料流：`evidence/README.md`；每個數字的出處、n、CI：`analysis/claims_audit.md`
+## 延伸閱讀
+
+- 證據檔的格式與資料流：`evidence/README.md`；數據對照表（每個數字的出處、n、CI）：`analysis/claims_audit.md`
 - 決策紀錄：`docs/decisions/0001`–`0018`；model card：`docs/model-card.md`；授權：`docs/licences.md`
 - 量測主機的操作：`docs/runbook-wsl2.md`；模組與證據清單：`docs/inventory.md`
 
