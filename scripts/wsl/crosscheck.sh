@@ -6,7 +6,7 @@
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 export HF_HUB_OFFLINE=1 VLLM_WSL2_ENABLE_PIN_MEMORY=1 VLLM_USE_FLASHINFER_SAMPLER=0
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LABCLI="$HOME/vllm-slo-lab/.venv-slolab/bin/slo-lab"
 MODEL="Qwen/Qwen3-8B-FP8"
 RATE="${1:-21.83}"

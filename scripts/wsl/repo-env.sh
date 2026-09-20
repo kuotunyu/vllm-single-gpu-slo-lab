@@ -3,7 +3,7 @@
 # Windows .venv inside the checkout: the venv lives under ~/vllm-slo-lab/.venv-slolab.
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export UV_PROJECT_ENVIRONMENT="$HOME/vllm-slo-lab/.venv-slolab"
 cd "$REPO"
 uv sync --frozen --extra gpu --python 3.12 2>&1 | tail -2

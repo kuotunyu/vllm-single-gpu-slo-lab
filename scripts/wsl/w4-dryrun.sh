@@ -6,7 +6,7 @@
 # from the promoted tree -> the smoke gate run over the dry-run manifests -> key fields printed -> the
 # throwaway evidence removed. About 25 minutes.
 set -uo pipefail
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 ROOT="$HOME/vllm-slo-lab/runs-w4-dryrun"

@@ -7,7 +7,7 @@
 # records.jsonl exists are skipped; the sha256 index is cached.
 #   usage: reparse-w2.sh            env: NEW_ROOT (~/vllm-slo-lab/reparse-w2), RAW_ROOTS (dirs to index)
 set -uo pipefail
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LABCLI="$HOME/vllm-slo-lab/.venv-slolab/bin/slo-lab"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 EVIDENCE="$REPO/evidence/raw/w2"

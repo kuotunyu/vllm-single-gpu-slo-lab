@@ -16,7 +16,7 @@ export PATH="$HOME/.local/bin:$PATH"
 export HF_HUB_OFFLINE=1 VLLM_WSL2_ENABLE_PIN_MEMORY=1 VLLM_USE_FLASHINFER_SAMPLER=0
 CELL="$1"; MODEL="$2"; MAX_NUM_SEQS="$3"; CAPACITY="$4"; RATE_REF="$5"
 SEEDS="${SEEDS:-1 2 3}"
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 PROFILE="${PROFILE:-$REPO/config/traffic/burst25.yaml}"
 RUN_ROOT="${RUN_ROOT:-$HOME/vllm-slo-lab/runs-w3}"

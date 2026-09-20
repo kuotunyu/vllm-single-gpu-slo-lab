@@ -12,7 +12,7 @@
 set -euo pipefail
 SRC="$1"; REL="$2"; TAG="${3:-}"
 SFX=""; [ -n "$TAG" ] && SFX="-$TAG"
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 DEST="$REPO/evidence/raw/${EVIDENCE_WEEK:-w2}/$REL"   # EVIDENCE_WEEK=w3 for the admission traces
 mkdir -p "$DEST"

@@ -8,7 +8,7 @@
 #        NREQ_SCALE_FP8 / NREQ_SCALE_Q4B / NREQ_SCALE_EAGLE (closed-loop request multipliers 1 / 2 / 3),
 #        MULTIPLIERS (open-loop rate multipliers, e.g. "0.25 0.5 0.75 0.9" to drop the 0.1 x point)
 set -uo pipefail
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 LABCLI="$HOME/vllm-slo-lab/.venv-slolab/bin/slo-lab"

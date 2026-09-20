@@ -4,7 +4,7 @@
 # Launch through run-logged.sh so the log lands on ext4. Stages with a manifest are skipped, so
 # relaunching after an interruption resumes. env: DRY (plan only), SKIP_SMOKE.
 set -uo pipefail
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 DRY="${DRY:-0}"

@@ -3,7 +3,7 @@
 # venvs importable, disk free, no leftovers. Prints only; the go/no-go rules live in the plan.
 set -uo pipefail
 export HF_HUB_OFFLINE=1
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 echo "== time =="; date
 echo "== gpu =="; nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu,power.draw --format=csv,noheader
 echo "== quiet-gpu =="; "$HOME/vllm-slo-lab/.venv-slolab/bin/slo-lab" quiet-gpu --out /tmp/preflight-quiet.json | head -4

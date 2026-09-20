@@ -5,7 +5,7 @@
 # per seed. Promotes to evidence/raw/w3/fp8-c192/trace/seed-N. Launch through run-logged.sh.
 # env: SEEDS ("1 2 3"), POLICIES ("hard_cap"), RERUN_MAX (1), RUN_ROOT (~/vllm-slo-lab/runs-w3-c192)
 set -uo pipefail
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 log() { echo "[$(date +%H:%M:%S)] [w3-c192] $*"; }
 log "START"
 SEEDS="${SEEDS:-1 2 3}" POLICIES="${POLICIES:-hard_cap}" RERUN_MAX="${RERUN_MAX:-1}" \

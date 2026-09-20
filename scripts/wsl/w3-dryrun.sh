@@ -4,7 +4,7 @@
 # evidence week, rebuilds the admission tables from it, prints the key manifest fields, and
 # removes the throwaway evidence again.
 set -uo pipefail
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 ROOT="$HOME/vllm-slo-lab/runs-w3-dryrun"

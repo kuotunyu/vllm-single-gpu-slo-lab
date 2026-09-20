@@ -5,7 +5,7 @@
 #   -> FP8 `vllm bench serve` cross-check
 # usage: bash scripts/wsl/w2-night.sh            (DRY=1 prints the plan)
 set -uo pipefail
-WSL="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab/scripts/wsl"
+WSL="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 log() { echo "[$(date +%H:%M:%S)] [night] $*"; }
 FULL="1 2 4 8 16 32 64 96 128 192 256"
 # BF16: KV at 0.82 is about 1.7 GiB (W1: 25,056 tokens at 0.90 = 3.7 GiB), i.e. ~11.7k tokens = 48 requests

@@ -12,7 +12,7 @@
 # usage: promote-crosscheck.sh [cell]      (default fp8)
 set -uo pipefail
 CELL="${1:-fp8}"
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
 SRC="$HOME/vllm-slo-lab/runs-w2/crosscheck/$CELL"
 DST="$REPO/evidence/raw/w2/$CELL/crosscheck"

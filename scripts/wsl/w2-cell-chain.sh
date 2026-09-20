@@ -12,7 +12,7 @@ export HF_HUB_OFFLINE=1 VLLM_WSL2_ENABLE_PIN_MEMORY=1 VLLM_USE_FLASHINFER_SAMPLE
 CELL="$1"; MODEL="$2"; MAX_NUM_SEQS="$3"; CLOSED_GRID="$4"
 OPEN_SEEDS="${OPEN_SEEDS:-1 2 3}"
 RERUN_MAX="${RERUN_MAX:-2}"
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 ROOT="$HOME/vllm-slo-lab/runs-w2"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"

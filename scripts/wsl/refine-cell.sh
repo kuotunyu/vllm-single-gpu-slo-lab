@@ -16,7 +16,7 @@ SEEDS="${*:-1 2 3}"
 # The refinement is a second server session in the same batch dir; tag its session-level logs so
 # promotion keeps the main run's vllm.log / quiet_gpu.json (see promote-w2.sh).
 TAG="refine-$(echo "$MULTIPLIERS" | awk '{print $1}')"
-REPO="/mnt/d/AI-Portfolio/CC_github部隊/vllm-single-gpu-slo-lab"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WSL="$REPO/scripts/wsl"
 ROOT="$HOME/vllm-slo-lab/runs-w2/open-loop-cells"
 LABPY="$HOME/vllm-slo-lab/.venv-slolab/bin/python"
