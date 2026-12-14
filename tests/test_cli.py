@@ -1,4 +1,5 @@
 import json
+import tomllib
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -34,7 +35,8 @@ def _records(n=10, ttft=0.2, tpot=0.02, rejected=0):
 def test_version():
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert result.output.strip() == __version__
+    project = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert result.output.strip() == __version__ == project["version"]
 
 
 def test_attainment_command(tmp_path):

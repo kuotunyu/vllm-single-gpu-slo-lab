@@ -4,4 +4,4 @@ W0 skeleton. Nothing here has been run against a GPU yet; see the README section
 "what exists / what does not exist yet" (目前有什麼、還沒有什麼).
 """
 
-__version__ = "0.0.1"
+__version__ = "1.0.0"

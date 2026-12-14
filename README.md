@@ -2,15 +2,15 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![CI](https://github.com/kuotunyu/vllm-single-gpu-slo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/vllm-single-gpu-slo-lab/actions/workflows/ci.yml)
 
-一張消費級 GPU 在「不讓使用者等太久」的前提下，每秒最多能服務幾個 LLM 請求？這個專案量的就是這種「守住延遲承諾時的容量」：至少 95 % 的請求要在 1 秒內吐出第一個 token（TTFT）、之後平均每個 token 不超過 50 ms（TPOT），在這個前提下還撐得住的最高每秒請求數。
+一張 RTX 4090 跑 Qwen3-8B，每秒能接多少請求，還能讓至少 95% 的請求在 1 秒內收到第一個 token（TTFT），且後續平均每個 token 不超過 50 ms（TPOT）？同一筆請求要成功且同時符合兩項條件才算達標。每個速率用三個隨機種子各測一次。從最低速率往上看，任一次達標率低於 95% 就取上一個通過的速率。
 
-> **TL;DR** — One RTX 4090 serving Qwen3-8B on vLLM: under an SLO of TTFT p95 ≤ 1 s and TPOT p95 ≤ 50 ms, FP8 sustains 26.2 req/s versus 10.26 for BF16 (2.55×) at 42 % of the energy per token, with indistinguishable TMMLU+ quality. Admission control recovers from a burst within 10 s, and speculative decoding speeds up single streams but adds no capacity under a p95 SLO.
+> **TL;DR** — On one RTX 4090 running Qwen3-8B with vLLM, FP8 sustained **26.2 req/s** versus **10.26 for BF16** (2.55×) at 42% of the GPU energy per output token. Each of three seeds had to meet both latency limits (TTFT ≤ 1 s and TPOT ≤ 50 ms) on at least 95% of all offered requests. Capacity stops at the last passing rate before the first miss. The paired TMMLU+ accuracy difference was −0.02 percentage points (p = 0.945).
 
 ![四種精度的 SLO 容量示意動畫](docs/media/w2-knee.gif)
 
 *示意動畫（42 秒）：四種精度的 SLO 容量。本頁三支動畫都只重述表內數字，不是證據（腳本在 `scripts/manim/`；完整版 `docs/media/w2-knee.mp4`）。*
 
-在 SLO 約束下（TTFT p95 ≤ 1 s 且 TPOT p95 ≤ 50 ms），量 Qwen3-8B 在單張 GPU 上的容量、能耗、品質與流量控制：四種精度、三種 admission 策略、speculative decoding。每個數字都由提交的證據以 `make reproduce` 重建（只需 CPU，見[重現性](#重現性)），出處列在數據對照表 `analysis/claims_audit.md`。
+本實驗比較四種精度、三種流量控制策略與 speculative decoding。用 CPU 即可從已提交的紀錄[重建分析表](#重現性)。各項結果的來源見[數據對照表](analysis/claims_audit.md)，TPOT 計數方式與重新解析的差值見[模型卡](docs/model-card.md#slo-與指標)。
 
 量測條件：vLLM 0.28、WSL2、一張與桌面共用的 RTX 4090、`--gpu-memory-utilization 0.82`、108 → 132 tokens、open-loop Poisson、每點 3 seeds。數字只對這組條件成立，見[適用範圍與限制](#適用範圍與限制)。
 
@@ -18,14 +18,16 @@
 
 ### 四種精度：容量、能耗與品質（ADR 0009）
 
-| 精度 | r_SLO（守住 SLO 的最高 req/s） | r_sat（飽和吞吐，req/s） | 能耗（Wh／百萬 output token） | TMMLU+ 全集 | 對 BF16 配對差 |
+| 精度 | r_SLO（連續達標的最高 req/s） | r_sat（飽和吞吐，req/s） | 能耗（Wh／百萬 output token） | TMMLU+ 全集 | 對 BF16 配對差 |
 |---|---|---|---|---|---|
 | BF16 | 10.26 | 11.40（`--max-num-seqs` 40 封頂） | 74.6 | 0.5911 | — |
 | **FP8** | **26.2** | 41.35（下界） | **31.2** | **0.5909** | −0.02 pts（p = 0.945） |
 | AWQ | 22.61 | 30.15 | 36.2 | 0.5797 | −1.13 pts（p = 7.0 × 10⁻⁶） |
 | GPTQ-Int4 | 22.70 | 30.26 | 36.3 | 0.5703 | −2.08 pts（p = 1.4 × 10⁻¹⁶） |
 
-FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區分。4-bit 單流快約 2.5 倍，但飽和吞吐比 FP8 低 27 %，品質顯著下降。r_SLO 是所有 seed attainment ≥ 95 % 的最高 offered rate，膝點由 TPOT 決定、對 TTFT 門檻不敏感（ADR 0007–0008）。
+**為什麼 FP8 的容量是 26.2 req/s？** 在[各速率的三個種子中](analysis/tables/w2-fp8-open-loop/open_loop.json)，最低達標率從 26.2 req/s 的 100% 降到 28.39 req/s 的 91.02%。30.57 req/s 雖回升到 95.02%，已越過第一個失敗點，依[事前訂定的規則](analysis/preregistration.md)不計入連續達標區間。[實驗紀錄](docs/decisions/0008-open-loop-grid-refinement.md)列出每個種子的結果。
+
+FP8 的容量為 BF16 的 2.55 倍，每個輸出 token 的 GPU 能耗為其 42%。[TMMLU+ 配對比較](analysis/tables/w2-quality-paired/paired.md)涵蓋 19,680 題，準確率差的 95% 信賴區間為 −0.29 至 +0.27 個百分點，未檢出顯著差異。兩種 4-bit 模型的飽和吞吐比 FP8 低約 27%，準確率也顯著低於 BF16。
 
 ### 突發流量下的三種 admission（ADR 0013、0018）
 
@@ -47,13 +49,17 @@ FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區�
 
 ### Speculative decoding（ADR 0016）
 
-| cell | 接受率 | 單流 TPOT | 吞吐比 c = 8 / 32 / 128 / 256 | 同 rate 的 TPOT p95 差 | r_sat（對 none） |
+每種方法都和同一模型關閉推測解碼時比較。吞吐比取固定並行數 c、seed 1 的結果。TPOT p95 差值取相同請求速率下三個種子的配對平均。
+
+| cell | 接受率 | 單流吞吐比（c = 1） | 吞吐比 c = 8 / 32 / 128 / 256 | 容量內同速率的 TPOT p95 差 | r_sat（對 none） |
 |---|---|---|---|---|---|
 | 8B FP8 + n-gram | 0.52 | 1.72× | 1.28 / 1.17 / 0.85 / 分頁 | +1.7 到 +3.8 ms | 26.7（40.2） |
-| 4B + EAGLE-3 | 0.27 | 1.45× | 1.45 / 1.20 / 0.66 / 0.60 | −2 ms（≤ 12 rps）、+10 ms（24 rps） | 28.8（47.6） |
+| 4B + EAGLE-3 | 0.27 | 1.46× | 1.45 / 1.20 / 0.66 / 0.60 | −2.2 至 −1.9 ms（≤ 11.9 rps）、+10.2 ms（23.81 rps） | 28.8（47.6） |
 | 4B + n-gram | 0.53 | 1.12× | 1.09 / 1.04 / 0.73 / 0.67 | +1.6 到 +4.1 ms | 32.1（47.6） |
 
-單流與小批次變快，c = 128 起吞吐反轉；同 rate 的 attainment 與 r_SLO 和 none 相同、TPOT 中位數降而 p95 升：典型請求變快、尾端變慢，以 p95 定義的 SLO 下容量沒有增加。8B n-gram 在 256 並行時超出記憶體預算而分頁，高負載點量不到。
+單流與小批次變快，c = 128 起吞吐反轉。這組實驗（W4）的速率間距比前面的精度實驗大。開啟或關閉推測解碼，連續達標的最高速率都相同，[8B FP8 為 20.09 req/s](analysis/tables/w4-fp8-specdec/specdec.json)，[4B 為 23.81 req/s](analysis/tables/w4-q4b-specdec/specdec.json)。兩種 n-gram 的高負載點因顯存分頁排除，8B 的 c = 256 也受影響。
+
+**相同容量下，超載時的達標率仍會不同。** 4B 在 23.81 req/s 時，EAGLE-3 的 TPOT 中位數比關閉推測解碼時高 1.9 ms。升到 35.71 req/s 後，關閉推測解碼的三個種子平均達標率為 90.83%，EAGLE-3 則全為 0%（[逐速率紀錄](analysis/tables/w4-q4b-specdec/open_loop.json)）。
 
 <details><summary>示意動畫（40 秒）</summary>
 
@@ -80,8 +86,8 @@ FP8：SLO 容量是 BF16 的 2.55 倍、每 token 能耗 42 %、品質無法區�
 | Admission | vLLM 原生排隊、硬上限 C + 429、有界佇列 Q + 逾時 T | 突發下 attainment、goodput、拒絕率的取捨 |
 | Speculative decoding | none、n-gram（8B 與 4B）、EAGLE-3（4B） | 低／高 rate 下 TPOT 與容量的變化 |
 
-- **SLO attainment**：量測窗內同時達 TTFT 與 TPOT 門檻的請求比例；5xx、timeout、429 都算未達，分母是 offered。
-- **r_SLO**：open-loop 掃描中所有 seed attainment ≥ 95 % 的最高 offered rate；同一份紀錄另算 TTFT {0.5, 1, 2} s × TPOT {30, 50, 100} ms 的敏感度網格。
+- **達標率（SLO attainment）** 的分母是量測窗內送出的全部請求，分子是成功且 TTFT ≤ 1 s、TPOT ≤ 50 ms 的請求。429、5xx、逾時或輸出不足兩個 token 都算未達。標示成功卻缺少必要欄位的紀錄會在[資料驗證](src/slo_lab/slo.py#L60-L76)時被拒絕。各項 p95 用來描述延遲分布，容量判定採[逐筆聯合計算](src/slo_lab/slo.py#L97-L108)。
+- **容量（r_SLO）** 從最低的 offered rate 逐檔往上判定，每檔三個種子的達標率都須 ≥ 95%。遇到第一個未通過或種子不齊的速率就停止採計。另用同一份紀錄測量 TTFT {0.5, 1, 2} s × TPOT {30, 50, 100} ms 的敏感度。
 - SLO 門檻、掃描範圍等定值在量測前就寫定於 `analysis/preregistration.md`；之後的每個偏離都有一份決策紀錄（ADR）。
 
 ```mermaid
@@ -152,12 +158,16 @@ sequenceDiagram
 
 ## 重現性
 
+在乾淨的 Git 工作樹根目錄使用 Python 3.12、uv 與 Make。首次安裝依賴可能需要連線。測試與分析只需 CPU，無須啟動 vLLM 或下載模型。部分測試會在本機啟動暫時的 HTTP 測試服務。
+
 ```bash
-uv sync --all-extras          # vLLM 與 torch 不在依賴裡：本套件只做 CPU 端的分析、shim 與量測工具
+uv sync --all-extras --frozen
 make test                     # 190 個測試
 make audit-secrets            # 掃 IP／金鑰／token
 make reproduce                # 從 evidence/ 重建所有表、圖與 run ledger，diff 必須為空（CI 每次 push 執行）
 ```
+
+這一版的[執行清單](analysis/ledger/runs.csv)有 364 段。重建時應看到 `run ledger rebuilt: 364 stages in analysis/ledger/runs.csv`，且 `evidence/` 與 `analysis/` 沒有差異。
 
 ## 延伸閱讀
 
