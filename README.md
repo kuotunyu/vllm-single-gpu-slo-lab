@@ -2,9 +2,13 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![CI](https://github.com/kuotunyu/vllm-single-gpu-slo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/vllm-single-gpu-slo-lab/actions/workflows/ci.yml)
 
-一張 RTX 4090 跑 Qwen3-8B，每秒能接多少請求，還能讓至少 95% 的請求在 1 秒內收到第一個 token（TTFT），且後續平均每個 token 不超過 50 ms（TPOT）？同一筆請求要成功且同時符合兩項條件才算達標。每個速率用三個隨機種子各測一次。從最低速率往上看，任一次達標率低於 95% 就取上一個通過的速率。
+一張 RTX 4090 跑 Qwen3-8B，每秒送入多少請求還能符合延遲要求？在 WSL2 下，每筆輸入 108、輸出 132 個 token，測得的容量為 **FP8 每秒 26.2 筆，BF16 每秒 10.26 筆**。
 
-> **TL;DR** — On one RTX 4090 running Qwen3-8B with vLLM, FP8 sustained **26.2 req/s** versus **10.26 for BF16** (2.55×) at 42% of the GPU energy per output token. Each of three seeds had to meet both latency limits (TTFT ≤ 1 s and TPOT ≤ 50 ms) on at least 95% of all offered requests. Capacity stops at the last passing rate before the first miss. The paired TMMLU+ accuracy difference was −0.02 percentage points (p = 0.945).
+每筆請求須成功、在 1 秒內收到第一個 token（TTFT），且後續平均每個 token 不超過 50 ms（TPOT）才算達標。每個速率用三個隨機種子各測一次，每次都要有至少 95% 的送入請求達標才算通過。從最低實測速率往上看，連續通過的最高測點就是容量。
+
+> **TL;DR** — On [one RTX 4090 under WSL2](docs/model-card.md#量測環境), vLLM served Qwen3-8B with 108 input and 132 output tokens per request. Measured capacity in offered requests per second was [**26.2 req/s** for FP8](analysis/tables/w2-fp8-open-loop/open_loop.json#L1260-L1293) versus [**10.26 req/s** for BF16](analysis/tables/w2-bf16-open-loop/open_loop.json#L1602-L1641) (2.55×). With each format running at its own SLO capacity, FP8 used 42% as much GPU energy per output token as BF16. In a separate paired TMMLU+ evaluation, FP8 scored 0.02 percentage points below BF16 (p = 0.945).
+>
+> A rate passes if, for each of three seeds, at least 95% of all offered requests succeed with TTFT ≤ 1 s and TPOT ≤ 50 ms. Capacity is the highest passing rate for which every lower tested rate also passes.
 
 ![四種精度的 SLO 容量示意動畫](docs/media/w2-knee.gif)
 
@@ -12,13 +16,13 @@
 
 本實驗比較四種精度、三種流量控制策略與 speculative decoding。用 CPU 即可從已提交的紀錄[重建分析表](#重現性)。各項結果的來源見[數據對照表](analysis/claims_audit.md)，TPOT 計數方式與重新解析的差值見[模型卡](docs/model-card.md#slo-與指標)。
 
-量測條件：vLLM 0.28、WSL2、一張與桌面共用的 RTX 4090、`--gpu-memory-utilization 0.82`、108 → 132 tokens、open-loop Poisson、每點 3 seeds。數字只對這組條件成立，見[適用範圍與限制](#適用範圍與限制)。
+容量與能耗量測使用 vLLM 0.28、WSL2、一張與桌面共用的 RTX 4090、`--gpu-memory-utilization 0.82`、108 → 132 tokens、open-loop Poisson、每點 3 seeds。數字只對這組條件成立，見[適用範圍與限制](#適用範圍與限制)。
 
 ## 結果
 
 ### 四種精度：容量、能耗與品質（ADR 0009）
 
-| 精度 | r_SLO（連續達標的最高 req/s） | r_sat（飽和吞吐，req/s） | 能耗（Wh／百萬 output token） | TMMLU+ 全集 | 對 BF16 配對差 |
+| 精度 | r_SLO（連續達標的最高 req/s） | r_sat（飽和吞吐，req/s） | 各自 r_SLO 下的能耗（Wh／百萬 output token） | TMMLU+ 全集 | 對 BF16 配對差 |
 |---|---|---|---|---|---|
 | BF16 | 10.26 | 11.40（`--max-num-seqs` 40 封頂） | 74.6 | 0.5911 | — |
 | **FP8** | **26.2** | 41.35（下界） | **31.2** | **0.5909** | −0.02 pts（p = 0.945） |
@@ -27,7 +31,7 @@
 
 **為什麼 FP8 的容量是 26.2 req/s？** 在[各速率的三個種子中](analysis/tables/w2-fp8-open-loop/open_loop.json)，最低達標率從 26.2 req/s 的 100% 降到 28.39 req/s 的 91.02%。30.57 req/s 雖回升到 95.02%，已越過第一個失敗點，依[事前訂定的規則](analysis/preregistration.md)不計入連續達標區間。[實驗紀錄](docs/decisions/0008-open-loop-grid-refinement.md)列出每個種子的結果。
 
-FP8 的容量為 BF16 的 2.55 倍，每個輸出 token 的 GPU 能耗為其 42%。[TMMLU+ 配對比較](analysis/tables/w2-quality-paired/paired.md)涵蓋 19,680 題，準確率差的 95% 信賴區間為 −0.29 至 +0.27 個百分點，未檢出顯著差異。兩種 4-bit 模型的飽和吞吐比 FP8 低約 27%，準確率也顯著低於 BF16。
+FP8 的容量為 BF16 的 2.55 倍。兩者各自在達標容量下運行時，FP8 每個輸出 token 的 GPU 能耗是 BF16 的 42%。獨立的 [TMMLU+ 配對比較](analysis/tables/w2-quality-paired/paired.md)涵蓋 19,680 題，準確率差的 95% 信賴區間為 −0.29 至 +0.27 個百分點，未檢出顯著差異。兩種 4-bit 模型的飽和吞吐比 FP8 低約 27%，準確率也顯著低於 BF16。
 
 ### 突發流量下的三種 admission（ADR 0013、0018）
 
@@ -176,3 +180,5 @@ make reproduce                # 從 evidence/ 重建所有表、圖與 run ledge
 - 量測主機的操作：`docs/runbook-wsl2.md`；模組與證據清單：`docs/inventory.md`
 
 相關專案：[`local-inference-bench-gateway`](https://github.com/kuotunyu/local-inference-bench-gateway) 比較桌面級 engine 與 gateway 的 429 語意；本專案只用 vLLM，回答 SLO 下的容量、能耗與流量控制。
+
+[短時間窗口分析](docs/windows/README.md) 核對整輪達標時，慢請求是否集中在少數幾秒內。
