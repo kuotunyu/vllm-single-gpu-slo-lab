@@ -17,8 +17,8 @@ where the spec does:
 - SLO sensitivity: r_SLO recomputed from the same raw records for every (ttft, tpot) pair in
   TTFT in {0.5, 1, 2} s x TPOT in {30, 50, 100} ms (proposal).
 
-Per-request records use this package's canonical schema (`RequestRecord`); an adapter from the
-inference-perf raw JSON is W1 work and does not exist yet.
+Per-request records use this package's canonical schema (`RequestRecord`); the adapter from the
+inference-perf raw JSON is slo_lab/harness/ipf_adapter.py.
 """
 
 from __future__ import annotations
