@@ -512,7 +512,7 @@ def reproduce_lite(
 ) -> None:
     """CPU-only rebuild: validate configs, recompute attainment for every run with records.
 
-    W0: there is no evidence yet, so this validates the skeleton and reports zero runs.
+    Without evidence it reports zero runs.
     """
     problems: list[str] = []
     config_dir = root / "config"
@@ -555,7 +555,7 @@ def reproduce_lite(
             )
     typer.echo(f"evidence runs with records: {n_runs}")
     if n_runs == 0:
-        typer.echo("nothing to rebuild yet (W0 skeleton) - tables/plots/ledgers unchanged")
+        typer.echo("no evidence runs with records found")
 
     index_path = root / "analysis" / "tables" / "index.json"
     if index_path.exists():

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "vllm-single-gpu-slo-lab"
 version = "1.0.0"
-description = "SLO-constrained capacity, admission-control and cost lab for vLLM on a single GPU (W0 skeleton, no results yet)."
+description = "SLO-constrained capacity, admission-control and cost lab for vLLM on a single GPU."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { file = "LICENSE" }
@@ -19,8 +19,8 @@ classifiers = [
   "Topic :: System :: Benchmark",
 ]
 # Runtime deps are deliberately minimal and CPU-only. vLLM and torch are NOT project
-# dependencies: the design spec runs vLLM from a separate WSL2 environment (see README,
-# "環境"), and `make reproduce` must work on a CPU-only CI runner with no GPU and no network.
+# dependencies: the design spec runs vLLM from a separate WSL2 environment (see
+# docs/model-card.md, "量測環境"), and `make reproduce` must work on a CPU-only CI runner with no GPU and no network.
 dependencies = [
   "numpy>=1.26,<3",
   "pydantic>=2.7,<3",

@@ -45,7 +45,7 @@
 | 軸 | 結果 | 出處 |
 |---|---|---|
 | 精度（W2） | r_SLO：BF16 10.26、FP8 26.2、AWQ 22.61、GPTQ-Int4 22.70 req/s；能耗 @ r_SLO：74.6／31.2／36.2／36.3 Wh／百萬 token；TMMLU+ 全集 0.5911／0.5909／0.5797／0.5703，FP8 對 BF16 配對差 −0.02 pts（p = 0.945） | ADR 0009 |
-| Admission（W3） | 1.5 倍、5 分鐘突發下整段 attainment：FP8 原生排隊 0.19、hard cap 0.57、有界佇列 0.59；BF16 0.47、0.87、0.86；限流 10 s 內恢復，原生排隊 3.5–14 分鐘；補點：FP8 hard cap 改 C = 192 後突發段 TPOT p95 45 ms、突發段 attainment 0.49（C = 256 為 0.01）、整段 0.78（非預註冊） | ADR 0013、0018 |
+| Admission（W3） | 1.5 倍、5 分鐘突發下整段 attainment：FP8 原生排隊 0.19、hard cap 0.57、有界佇列 0.59；BF16 0.47、0.87、0.86；限流 10 s 內恢復，原生排隊 3.5–14 分鐘（FP8 有 1 個 seed 在 15 分鐘的恢復段內未恢復）；補點：FP8 hard cap 改 C = 192 後突發段 TPOT p95 45 ms、突發段 attainment 0.49（C = 256 為 0.01）、整段 0.78（非預註冊） | ADR 0013、0018 |
 | Speculative decoding（W4） | 依 8B n-gram、4B EAGLE-3、4B n-gram 排列，接受率為 0.52／0.27／0.53。相對關閉推測解碼的單流吞吐比為 1.72×／1.46×／1.12×，c = 128 時為 0.85×／0.66×／0.73×。粗網格 r_SLO 均未增加，8B 為 20.09 req/s，4B 為 23.81 req/s。兩種 n-gram 的高負載分頁點均排除。 | ADR 0015、0016 |
 
 **W4 配對結果補充**　[8B](../analysis/tables/w4-fp8-specdec/specdec.json) 與 [4B](../analysis/tables/w4-q4b-specdec/specdec.json) 的單流倍率採 `closed_paired` 中 c = 1 的 `rps_ratio`。4B EAGLE-3 的原值為 1.456194，四捨五入至小數兩位為 1.46。歷史對照表第 19 項概述的達標率相近只適用於未過載的三檔。以 [4B 的 35.71 req/s](../analysis/tables/w4-q4b-specdec/open_loop.json) 為例，關閉推測解碼時平均達標率為 90.83%，EAGLE-3 三個種子皆為 0%，兩者都未達容量門檻。
