@@ -5,6 +5,7 @@ from pathlib import Path
 
 from slo_lab.redact import (
     DEFAULT_EXCLUDE_DIRS,
+    PATTERNS,
     format_findings,
     redact_text,
     scan_text,
@@ -84,6 +85,33 @@ def test_redact_text_replaces_with_placeholders_and_counts():
     assert out == "ssh root@<IP> -p 22001 via <RUNPOD_HOST>; token <HF_TOKEN>; me <EMAIL>"
     unchanged, zero = redact_text("bind 127.0.0.1 ok")
     assert zero == 0 and unchanged == "bind 127.0.0.1 ok"
+
+
+def test_matches_written_directly_next_to_chinese_text():
+    secrets = {
+        "ipv4": LAN_IP,
+        "private_key": PEM_HEADER,
+        "runpod_api_key": RUNPOD_KEY,
+        "runpod_host": RUNPOD_HOST,
+        "hf_token": HF_TOKEN,
+        "email": EMAIL,
+        "ssh_public_key": SSH_PUB.removesuffix(" user@host"),
+        "runpod_api_key_assignment": "RUNPOD_API_KEY=" + "x" * 20,
+    }
+    assert set(secrets) == {p.name for p in PATTERNS}
+    for name, secret in secrets.items():
+        text = f"設定{secret}已外洩"
+        assert names(scan_text(text)) == [name]
+        out, n = redact_text(text)
+        assert n == 1 and secret not in out
+        assert out.startswith("設定") and out.endswith("已外洩")
+
+
+def test_non_ascii_spaces_do_not_hide_a_key():
+    for space in ("\u00a0", "\u3000"):
+        assignment = f"RUNPOD_API_KEY{space}={space}" + "x" * 20
+        assert names(scan_text(assignment)) == ["runpod_api_key_assignment"]
+        assert names(scan_text(SSH_PUB.replace(" ", space, 1))) == ["ssh_public_key"]
 
 
 def test_scan_tree_skips_excluded_dirs_and_binaries(tmp_path):

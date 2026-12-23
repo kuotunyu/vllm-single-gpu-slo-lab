@@ -166,7 +166,7 @@ sequenceDiagram
 
 ```bash
 uv sync --all-extras --frozen
-make test                     # 190 個測試
+make test                     # 192 個測試
 make audit-secrets            # 掃 IP／金鑰／token
 make reproduce                # 從 evidence/ 重建所有表、圖與 run ledger，diff 必須為空（CI 每次 push 執行）
 ```

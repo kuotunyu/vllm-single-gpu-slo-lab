@@ -56,7 +56,7 @@ flowchart TD
 | `metrics/*.prom` | `/metrics` scrape（名稱見 `metrics-names.txt`） | W1 |
 | `vllm.log.gz` | 去敏後的 server log（`scripts/redact.py redact`），gzip 提交；同目錄之後的 session 帶 tag，例如 `vllm-refine-0.80.log.gz` | 已定 |
 
-排除：權重、`VLLM_CACHE_ROOT`、`.env`、SSH 金鑰、未去敏 log、任何含 IP／pod id／hostname 的原始輸出。`make audit-secrets` 在 CI 與 pre-commit 掃描。
+排除：權重、`VLLM_CACHE_ROOT`、`.env`、SSH 金鑰、未去敏 log、任何含 IP／pod id／hostname 的原始輸出。`make audit-secrets` 在 CI 掃描，提交前可在本機手動執行。
 
 目前狀態（2026-09-09）：`raw/w1/` 為驗證證據；`raw/w2/fp8/closed-loop-exploratory/seed-1/` 與 `raw/w2/fp8/closed-loop/seed-1/` 為 W2 第一步的兩次 closed-loop 掃描（每 stage 一個目錄：`manifest.json`、`records.jsonl`、`power.csv`／`power-warmup.csv`、`metrics.csv`、`warmup-ttft.json`、`inference-perf.yaml`／`.log`、`ipf/{config,summary,stage_0}`；批次層 `quiet_gpu.json`、`vllm.log`、`io-pressure.log`）。10+ MB 的 `per_request_lifecycle_metrics.json` 不提交，manifest 記其 sha256，`records.jsonl` 是由它轉出的 canonical 形式。正式掃描 c = 1–96 的 stage 被桌面 VRAM 分頁污染，保留但由分析器標記排除（ADR 0006／0007）。之後加入：`closed-loop-rerun-0.90-paging/`（分頁證據）、`closed-loop-v3/`（0.82，全乾淨）、`open-loop/seed-{1,2,3}/`（11 rates）、`tmmluplus/`（三切片逐題輸出）、`win-vram-2026-09-09.log`（Windows 端 VRAM 取樣）。`analysis/tables/index.json` 列出每張表對應的證據目錄，`make reproduce` 逐一重建。
 
