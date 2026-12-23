@@ -37,13 +37,18 @@ def _is_public_placeholder_email(addr: str) -> bool:
     return domain.endswith("noreply.github.com") or domain in {"example.com", "example.org"}
 
 
+# Token boundaries, spelled out. Python's ``\b`` and ``\w`` count CJK characters as word characters,
+# so an address or token written directly next to Chinese text would never match.
+_START = r"(?<![A-Za-z0-9_])"
+_END = r"(?![A-Za-z0-9_])"
+
 PATTERNS: tuple[Pattern, ...] = (
     Pattern(
         "ipv4",
         # Four dotted octets not embedded in a longer token: the WSL2 kernel string that
         # `platform.platform()` writes into every manifest (`Linux-6.6.114.1-microsoft-...`)
         # is a version; an address followed by `:port` or a full stop still counts.
-        re.compile(r"(?<![\w-])(?<!\d\.)(?:\d{1,3}\.){3}\d{1,3}(?![\w-]|\.\d)"),
+        re.compile(r"(?<![A-Za-z0-9_-])(?<!\d\.)(?:\d{1,3}\.){3}\d{1,3}(?![A-Za-z0-9_-]|\.\d)"),
         "<IP>",
         allow=_is_loopback_or_unspecified,
     ),
@@ -54,10 +59,16 @@ PATTERNS: tuple[Pattern, ...] = (
     ),
     Pattern(
         "ssh_public_key",
-        re.compile(r"\bssh-(?:rsa|ed25519|dss|ecdsa-sha2-nistp\d{3})\s+AAAA[0-9A-Za-z+/=]{20,}"),
+        re.compile(
+            _START + r"ssh-(?:rsa|ed25519|dss|ecdsa-sha2-nistp\d{3})\s+AAAA[0-9A-Za-z+/=]{20,}"
+        ),
         "<SSH_PUBLIC_KEY>",
     ),
-    Pattern("runpod_api_key", re.compile(r"\brpa_[A-Za-z0-9]{20,}\b"), "<RUNPOD_API_KEY>"),
+    Pattern(
+        "runpod_api_key",
+        re.compile(_START + r"rpa_[A-Za-z0-9]{20,}" + _END),
+        "<RUNPOD_API_KEY>",
+    ),
     Pattern(
         "runpod_api_key_assignment",
         re.compile(r"RUNPOD_API_KEY\s*[=:]\s*['\"]?[A-Za-z0-9_\-]{16,}"),
@@ -65,13 +76,17 @@ PATTERNS: tuple[Pattern, ...] = (
     ),
     Pattern(
         "runpod_host",
-        re.compile(r"\b[a-z0-9]{6,}-[0-9]{3,6}\.proxy\.runpod\.net\b|\bssh\.runpod\.io\b"),
+        re.compile(
+            _START + r"(?:[a-z0-9]{6,}-[0-9]{3,6}\.proxy\.runpod\.net|ssh\.runpod\.io)" + _END
+        ),
         "<RUNPOD_HOST>",
     ),
-    Pattern("hf_token", re.compile(r"\bhf_[A-Za-z0-9]{30,}\b"), "<HF_TOKEN>"),
+    Pattern("hf_token", re.compile(_START + r"hf_[A-Za-z0-9]{30,}" + _END), "<HF_TOKEN>"),
     Pattern(
         "email",
-        re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+        re.compile(
+            rf"(?:{_START}|(?=[.%+-]))" + r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}" + _END
+        ),
         "<EMAIL>",
         allow=_is_public_placeholder_email,
     ),
