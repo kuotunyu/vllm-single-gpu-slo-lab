@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from slo_lab.admission_analysis import (
+    _per_cell_policy,
     analyze_trace,
     phase_summary,
     time_to_recover,
@@ -209,3 +210,86 @@ def test_batch_run_writes_admission_tables_for_trace_manifests(tmp_path: Path):
     assert summary["trace_rows"] == 1
     assert (out / "admission.json").exists() and (out / "tables.md").exists()
     assert not (out / "closed_loop.json").exists()
+
+
+def _row(policy, seed, value, *, suspect=False):
+    return dict(cell="fp8", policy=policy, seed=seed, time_to_recover_s=value, suspect=suspect)
+
+
+def test_recovery_gap_preserves_seed_ids_in_both_reports(tmp_path: Path):
+    # The FP8 passthrough run for seed 2 has no recovery in the observation period.
+    rows = [_row("hard_cap", s, 0) for s in (3, 1, 2)]
+    rows += [_row("passthrough", s, v) for s, v in [(1, 820), (2, None), (3, 745)]]
+    result = {"rows": rows, "per_cell_policy": _per_cell_policy(rows)}
+    write_trace_tables(tmp_path, result)
+    report = json.loads((tmp_path / "admission.json").read_text(encoding="utf-8"))
+    entry = report["per_cell_policy"]["fp8"]["hard_cap"]
+    diff = entry["paired_vs_passthrough"]["time_to_recover_s"]
+    assert diff["paired_seeds"] == [1, 3]
+    assert diff["per_seed"] == [-820, -745]
+    assert diff["unpaired"] == {"2": "passthrough: recovery not observed"}
+    assert diff["n_pairs"] == 2 and diff["n_total"] == 3
+    assert diff["consistent_sign"] is None
+    assert diff["mean"] == -782.5
+    table = (tmp_path / "tables.md").read_text(encoding="utf-8")
+    assert "1: -820 / 2: n/a (passthrough: recovery not observed) / 3: -745" in table
+    assert "| 2/3 | -782.5 | n/a |" in table
+    assert "782.5 (820/n/a/745) [2/3 observed]" in table
+    assert "0 (0/0/0) [3/3 observed]" not in table
+    assert "n/a (n/a/n/a/n/a) [0/3 observed]" in table
+
+
+def test_pairing_counts_missing_and_excluded_runs_without_changing_policy_means():
+    rows = [
+        _row("passthrough", 1, 15),
+        _row("passthrough", 2, 25),
+        _row("passthrough", 4, 12, suspect=True),
+        _row("hard_cap", 1, 1, suspect=True),
+        _row("hard_cap", 2, 5),
+        _row("hard_cap", 3, 10),
+        _row("hard_cap", 4, 1),
+        _row("passthrough", 5, 300),
+    ]
+    entry = _per_cell_policy(rows)["fp8"]["hard_cap"]
+    assert entry["seeds"] == [2, 3, 4]
+    diff = entry["paired_vs_passthrough"]["time_to_recover_s"]
+    assert diff["unpaired"] == {
+        "1": "hard_cap: excluded",
+        "3": "passthrough: no run",
+        "4": "passthrough: excluded",
+        "5": "hard_cap: no run",
+    }
+    assert diff["paired_seeds"] == [2]
+    assert diff["n_pairs"] == 1 and diff["n_total"] == 5
+    assert diff["mean"] == -20 and diff["consistent_sign"] is None
+
+
+@pytest.mark.parametrize(
+    ("times", "count", "mean", "sign"),
+    [
+        ([None, None], 0, None, None),
+        ([None, 0], 1, -10, None),
+        ([0, None], 1, -10, None),
+        ([0], 1, -10, None),
+        ([0, 5], 2, -7.5, True),
+        ([20, 25], 2, 12.5, True),
+        ([0, 10], 2, -5, False),
+        ([0, 20], 2, 0, False),
+    ],
+)
+def test_paired_sign_requires_complete_replication(times, count, mean, sign):
+    rows = [_row("passthrough", s, 10) for s in range(len(times))]
+    rows += [_row("bounded_queue", s, t) for s, t in enumerate(times)]
+    pairs = _per_cell_policy(rows)["fp8"]["bounded_queue"]["paired_vs_passthrough"]
+    diff = pairs["time_to_recover_s"]
+    assert diff["n_pairs"] == count
+    assert diff["mean"] == mean
+    assert diff["consistent_sign"] is sign
+    assert pairs["attainment"]["unpaired"]["0"].endswith("unavailable")
+
+
+def test_policy_only_cell_has_no_pairing_and_duplicate_seed_is_rejected():
+    policy = _row("hard_cap", 9, 0)
+    assert "paired_vs_passthrough" not in _per_cell_policy([policy])["fp8"]["hard_cap"]
+    with pytest.raises(ValueError, match="Duplicate run: fp8, hard_cap, seed 9"):
+        _per_cell_policy([policy, policy])

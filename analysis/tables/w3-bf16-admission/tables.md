@@ -23,21 +23,23 @@
 
 ## bf16: paired difference vs passthrough (same trace per seed)
 
-| policy | metric | per-seed difference | mean | same sign in every seed |
-|---|---|---|---|---|
-| hard_cap | attainment | 0.3974/0.3906/0.4 | 0.396 | yes |
-| hard_cap | goodput_rps | 3.163/3.154/3.172 | 3.163 | yes |
-| hard_cap | rejection_rate | 0.1296/0.1274/0.1393 | 0.1321 | yes |
-| hard_cap | attainment_burst | 0.6891/0.6841/0.6647 | 0.6793 | yes |
-| hard_cap | attainment_recovery | 0.2383/0.2328/0.2651 | 0.2454 | yes |
-| hard_cap | ttft_p95_burst_s | -106.9/-104.2/-128.3 | -113.1 | yes |
-| hard_cap | time_to_recover_s | -215/-210/-250 | -225 | yes |
-| hard_cap | time_to_recover_attainment_s | -210/-205/-245 | -220 | yes |
-| bounded_queue | attainment | 0.3876/0.3804/0.3883 | 0.3854 | yes |
-| bounded_queue | goodput_rps | 3.085/3.072/3.079 | 3.078 | yes |
-| bounded_queue | rejection_rate | 0.1178/0.1157/0.1273 | 0.1202 | yes |
-| bounded_queue | attainment_burst | 0.6667/0.66/0.6398 | 0.6555 | yes |
-| bounded_queue | attainment_recovery | 0.2373/0.2328/0.2636 | 0.2446 | yes |
-| bounded_queue | ttft_p95_burst_s | -106/-103.3/-127.4 | -112.2 | yes |
-| bounded_queue | time_to_recover_s | -210/-205/-240 | -218.3 | yes |
-| bounded_queue | time_to_recover_attainment_s | -210/-205/-245 | -220 | yes |
+Means use available pairs only. Sign agreement requires at least two seeds and complete pairing. Recovery times are limited to the observation window.
+
+| policy | metric | seed: difference | paired/total | mean | same sign in every seed |
+|---|---|---|---|---|---|
+| hard_cap | attainment | 1: 0.3974 / 2: 0.3906 / 3: 0.4 | 3/3 | 0.396 | yes |
+| hard_cap | goodput_rps | 1: 3.163 / 2: 3.154 / 3: 3.172 | 3/3 | 3.163 | yes |
+| hard_cap | rejection_rate | 1: 0.1296 / 2: 0.1274 / 3: 0.1393 | 3/3 | 0.1321 | yes |
+| hard_cap | attainment_burst | 1: 0.6891 / 2: 0.6841 / 3: 0.6647 | 3/3 | 0.6793 | yes |
+| hard_cap | attainment_recovery | 1: 0.2383 / 2: 0.2328 / 3: 0.2651 | 3/3 | 0.2454 | yes |
+| hard_cap | ttft_p95_burst_s | 1: -106.9 / 2: -104.2 / 3: -128.3 | 3/3 | -113.1 | yes |
+| hard_cap | time_to_recover_s | 1: -215 / 2: -210 / 3: -250 | 3/3 | -225 | yes |
+| hard_cap | time_to_recover_attainment_s | 1: -210 / 2: -205 / 3: -245 | 3/3 | -220 | yes |
+| bounded_queue | attainment | 1: 0.3876 / 2: 0.3804 / 3: 0.3883 | 3/3 | 0.3854 | yes |
+| bounded_queue | goodput_rps | 1: 3.085 / 2: 3.072 / 3: 3.079 | 3/3 | 3.078 | yes |
+| bounded_queue | rejection_rate | 1: 0.1178 / 2: 0.1157 / 3: 0.1273 | 3/3 | 0.1202 | yes |
+| bounded_queue | attainment_burst | 1: 0.6667 / 2: 0.66 / 3: 0.6398 | 3/3 | 0.6555 | yes |
+| bounded_queue | attainment_recovery | 1: 0.2373 / 2: 0.2328 / 3: 0.2636 | 3/3 | 0.2446 | yes |
+| bounded_queue | ttft_p95_burst_s | 1: -106 / 2: -103.3 / 3: -127.4 | 3/3 | -112.2 | yes |
+| bounded_queue | time_to_recover_s | 1: -210 / 2: -205 / 3: -240 | 3/3 | -218.3 | yes |
+| bounded_queue | time_to_recover_attainment_s | 1: -210 / 2: -205 / 3: -245 | 3/3 | -220 | yes |
