@@ -313,15 +313,66 @@ def _mean(values: list[float]) -> float | None:
     return _r(sum(values) / len(values)) if values else None
 
 
+def _paired_differences(
+    baseline: dict[int, dict[str, Any]], policy: dict[int, dict[str, Any]], metric: str, name: str
+) -> dict[str, Any]:
+    """Pair by seed before dropping unavailable observations from the mean."""
+    seeds = sorted(baseline.keys() | policy.keys())
+    paired, unpaired = {}, {}
+    for seed in seeds:
+        reasons = []
+        for label, runs in (("passthrough", baseline), (name, policy)):
+            row = runs.get(seed)
+            if row is None:
+                reasons.append(f"{label}: no run")
+            elif row.get("suspect"):
+                reasons.append(f"{label}: excluded")
+            elif row.get(metric) is None:
+                missing = (
+                    "recovery not observed"
+                    if metric.startswith("time_to_recover") and metric in row
+                    else "unavailable"
+                )
+                reasons.append(f"{label}: {missing}")
+        if reasons:
+            unpaired[str(seed)] = "; ".join(reasons)
+        else:
+            paired[seed] = round(float(policy[seed][metric] - baseline[seed][metric]), 6)
+
+    # Keep the existing numeric vector and mean. A subset cannot establish agreement
+    # over all seeds, and a single run cannot establish replication.
+    values = list(paired.values())
+    same_sign = None
+    if not unpaired and len(values) >= 2:
+        same_sign = min(values) > 0 or max(values) < 0
+    return {
+        "per_seed": values,
+        "paired_seeds": list(paired),
+        "unpaired": unpaired,
+        "n_pairs": len(paired),
+        "n_total": len(seeds),
+        "mean": _mean(values),
+        "consistent_sign": same_sign,
+    }
+
+
 def _per_cell_policy(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    clean = [r for r in rows if not r.get("suspect")]
     out: dict[str, Any] = {}
-    for cell in sorted({r["cell"] for r in clean}):
-        cell_rows = [r for r in clean if r["cell"] == cell]
-        native = {r["seed"]: r for r in cell_rows if r["policy"] == "passthrough"}
+    for cell in sorted({r["cell"] for r in rows if not r.get("suspect")}):
+        runs: dict[str, dict[int, dict[str, Any]]] = {}
+        for row in rows:
+            if row["cell"] != cell:
+                continue
+            group = runs.setdefault(row["policy"], {})
+            if row["seed"] in group:
+                raise ValueError(f"Duplicate run: {cell}, {row['policy']}, seed {row['seed']}")
+            group[row["seed"]] = row
+        native = runs.get("passthrough")
         policies: dict[str, Any] = {}
-        for policy in sorted({r["policy"] for r in cell_rows}, key=_policy_key):
-            mine = sorted((r for r in cell_rows if r["policy"] == policy), key=lambda r: r["seed"])
+        for policy in sorted(runs, key=_policy_key):
+            mine = [r for _, r in sorted(runs[policy].items()) if not r.get("suspect")]
+            if not mine:
+                continue
             entry: dict[str, Any] = {
                 "seeds": [r["seed"] for r in mine],
                 "n": len(mine),
@@ -331,23 +382,9 @@ def _per_cell_policy(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 },
             }
             if policy != "passthrough" and native:
-                paired: dict[str, Any] = {}
-                for k in PAIRED_METRICS:
-                    diffs = [
-                        _r(r[k] - native[r["seed"]][k])
-                        for r in mine
-                        if r["seed"] in native
-                        and r.get(k) is not None
-                        and native[r["seed"]].get(k) is not None
-                    ]
-                    values = [d for d in diffs if d is not None]
-                    paired[k] = {
-                        "per_seed": values,
-                        "mean": _mean(values),
-                        "consistent_sign": bool(values)
-                        and (all(d > 0 for d in values) or all(d < 0 for d in values)),
-                    }
-                entry["paired_vs_passthrough"] = paired
+                entry["paired_vs_passthrough"] = {
+                    k: _paired_differences(native, runs[policy], k, policy) for k in PAIRED_METRICS
+                }
             policies[policy] = entry
         out[cell] = policies
     return out
@@ -402,10 +439,14 @@ def write_trace_tables(out: Path, result: dict[str, Any]) -> None:
         lines.append("| policy | n | " + " | ".join(PAIRED_METRICS) + " |")
         lines.append("|---|---|" + "---|" * len(PAIRED_METRICS))
         for policy, e in policies.items():
-            cells = [
-                f"{_fmt(e['mean'][k])} ({'/'.join(_fmt(v) for v in e['per_seed'][k])})"
-                for k in PAIRED_METRICS
-            ]
+            cells = []
+            for metric in PAIRED_METRICS:
+                values = e["per_seed"][metric]
+                cell_text = f"{_fmt(e['mean'][metric])} ({'/'.join(map(_fmt, values))})"
+                observed = sum(v is not None for v in values)
+                if observed < len(values):
+                    cell_text += f" [{observed}/{len(values)} observed]"
+                cells.append(cell_text)
             lines.append(f"| {policy} | {e['n']} | " + " | ".join(cells) + " |")
         diffs = [
             (p, e["paired_vs_passthrough"])
@@ -414,16 +455,22 @@ def write_trace_tables(out: Path, result: dict[str, Any]) -> None:
         ]
         if diffs:
             lines += ["", f"## {cell}: paired difference vs passthrough (same trace per seed)", ""]
-            lines.append(
-                "| policy | metric | per-seed difference | mean | same sign in every seed |"
-            )
-            lines.append("|---|---|---|---|---|")
+            lines += [
+                "Means use available pairs only. Sign agreement requires at least two seeds "
+                "and complete pairing. Recovery times are limited to the observation window.",
+                "",
+                "| policy | metric | seed: difference | paired/total | mean | same sign in every seed |",
+                "|---|---|---|---|---|---|",
+            ]
             for policy, paired in diffs:
                 for k in PAIRED_METRICS:
                     d = paired[k]
-                    per = "/".join(_fmt(v) for v in d["per_seed"])
+                    slots = dict(zip(d["paired_seeds"], map(_fmt, d["per_seed"]), strict=True))
+                    slots.update({int(s): f"n/a ({why})" for s, why in d["unpaired"].items()})
+                    per = " / ".join(f"{s}: {slots[s]}" for s in sorted(slots))
+                    sign = {True: "yes", False: "no", None: "n/a"}[d["consistent_sign"]]
                     lines.append(
-                        f"| {policy} | {k} | {per or 'n/a'} | {_fmt(d['mean'])} | "
-                        f"{'yes' if d['consistent_sign'] else 'no'} |"
+                        f"| {policy} | {k} | {per} | {d['n_pairs']}/{d['n_total']} | "
+                        f"{_fmt(d['mean'])} | {sign} |"
                     )
     (out / "tables.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

@@ -40,12 +40,23 @@
 
 **W2 重新解析的差值（2026-12-13 勘誤）**　[ADR 0017](decisions/0017-w2-reparse-server-token-counts.md) 和[歷史對照表](../analysis/claims_audit.md)將差值概述為「0.2 ms 內」。[原始比較紀錄](../evidence/raw/w2/reparse-compare-2026-09-12.json)共 243 段，當中 242 段有兩組 TPOT p95。以伺服器計數的結果減去原值，差值約為 −0.212 至 +0.009 ms。另 1 段 FP8 探索性量測兩組均為空值，未計入差值。五組 r_SLO 均不變。
 
+### W3 恢復時間
+
+突發結束後[觀察 900 秒](../evidence/raw/w3/fp8/trace/seed-2/trace-passthrough/manifest.json#L265-L273)，每 5 秒檢查一次。[兩項指標](../src/slo_lab/admission_analysis.py#L152-L204)都記錄第一個符合條件的窗口起點，單位為距突發結束的秒數。
+
+- `time_to_recover_s` 要求截至起點的最近一次取樣中，佇列等待數為零。在接下來 60 秒內送出的請求中，成功請求的 TTFT p95 須不超過 1 秒。
+- `time_to_recover_attainment_s` 要求這 60 秒內送出的全部請求中，至少 95% 達到 SLO。
+
+最後一個完整窗口為 `[840, 900)` 秒。[FP8 原生排隊的種子 2](../evidence/raw/w3/fp8/trace/seed-2/trace-passthrough/manifest.json#L368-L369) 在所有窗口都未達到兩項指標各自的恢復條件。固定觀察期使恢復時間在第 840 秒受到行政右設限，無法判定第 840 秒後是否恢復。
+
+以 [FP8 的配對結果](../analysis/tables/w3-fp8-admission/tables.md)為例，用 hard cap 的 `time_to_recover_s` 減去原生排隊的值，種子 1、3 的差值分別為 −820、−745 秒。**平均 −782.5 秒只涵蓋 2/3 組**。種子 2 的 hard cap 從第 0 秒起算的窗口就符合條件，原生排隊的確切恢復時間未知。報表保留這組，差值和全體同號判定均列為 `n/a`。
+
 ## 結果摘要（細節與 CI 在各 ADR 與 `analysis/tables/`）
 
 | 軸 | 結果 | 出處 |
 |---|---|---|
 | 精度（W2） | r_SLO：BF16 10.26、FP8 26.2、AWQ 22.61、GPTQ-Int4 22.70 req/s；能耗 @ r_SLO：74.6／31.2／36.2／36.3 Wh／百萬 token；TMMLU+ 全集 0.5911／0.5909／0.5797／0.5703，FP8 對 BF16 配對差 −0.02 pts（p = 0.945） | ADR 0009 |
-| Admission（W3） | 1.5 倍、5 分鐘突發下整段 attainment：FP8 原生排隊 0.19、hard cap 0.57、有界佇列 0.59；BF16 0.47、0.87、0.86；限流 10 s 內恢復，原生排隊 3.5–14 分鐘（FP8 有 1 個 seed 在 15 分鐘的恢復段內未恢復）；補點：FP8 hard cap 改 C = 192 後突發段 TPOT p95 45 ms、突發段 attainment 0.49（C = 256 為 0.01）、整段 0.78（非預註冊） | ADR 0013、0018 |
+| Admission（W3） | 1.5 倍、5 分鐘突發下整段達標率依原生排隊、hard cap、有界佇列排列，FP8 為 0.19、0.57、0.59，BF16 為 0.47、0.87、0.86。限流後 10 秒內恢復。原生排隊的 BF16 在 210 至 250 秒恢復（3/3），FP8 在 820、745 秒恢復（2/3），種子 2 受到[觀察期限制](#w3-恢復時間)。事後補測 FP8 hard cap C = 192，突發段 TPOT p95 為 45 ms，突發段達標率為 0.49（C = 256 為 0.01），整段為 0.78。 | ADR 0013、0018 |
 | Speculative decoding（W4） | 依 8B n-gram、4B EAGLE-3、4B n-gram 排列，接受率為 0.52／0.27／0.53。相對關閉推測解碼的單流吞吐比為 1.72×／1.46×／1.12×，c = 128 時為 0.85×／0.66×／0.73×。粗網格 r_SLO 均未增加，8B 為 20.09 req/s，4B 為 23.81 req/s。兩種 n-gram 的高負載分頁點均排除。 | ADR 0015、0016 |
 
 **W4 配對結果補充**　[8B](../analysis/tables/w4-fp8-specdec/specdec.json) 與 [4B](../analysis/tables/w4-q4b-specdec/specdec.json) 的單流倍率採 `closed_paired` 中 c = 1 的 `rps_ratio`。4B EAGLE-3 的原值為 1.456194，四捨五入至小數兩位為 1.46。歷史對照表第 19 項概述的達標率相近只適用於未過載的三檔。以 [4B 的 35.71 req/s](../analysis/tables/w4-q4b-specdec/open_loop.json) 為例，關閉推測解碼時平均達標率為 90.83%，EAGLE-3 三個種子皆為 0%，兩者都未達容量門檻。

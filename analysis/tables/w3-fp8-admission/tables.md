@@ -17,27 +17,29 @@
 
 | policy | n | attainment | goodput_rps | rejection_rate | attainment_burst | attainment_recovery | ttft_p95_burst_s | time_to_recover_s | time_to_recover_attainment_s |
 |---|---|---|---|---|---|---|---|---|---|
-| passthrough | 3 | 0.1918 (0.1856/0.1674/0.2224) | 5.848 (5.644/5.119/6.781) | 0 (0/0/0) | 0.001495 (0.002294/0.001531/0.000661) | 0.1118 (0.09774/0.05586/0.1819) | 267.9 (270.9/274.4/258.3) | 782.5 (820/n/a/745) | 772.5 (810/n/a/735) |
+| passthrough | 3 | 0.1918 (0.1856/0.1674/0.2224) | 5.848 (5.644/5.119/6.781) | 0 (0/0/0) | 0.001495 (0.002294/0.001531/0.000661) | 0.1118 (0.09774/0.05586/0.1819) | 267.9 (270.9/274.4/258.3) | 782.5 (820/n/a/745) [2/3 observed] | 772.5 (810/n/a/735) [2/3 observed] |
 | hard_cap | 3 | 0.5729 (0.5734/0.5743/0.5709) | 17.47 (17.44/17.56/17.41) | 0.2092 (0.2093/0.2094/0.2089) | 0.007457 (0.009788/0.007142/0.005442) | 0.9977 (0.9984/0.997/0.9978) | 0.26 (0.266/0.2547/0.2594) | 0 (0/0/0) | 0 (0/0/0) |
 | bounded_queue | 3 | 0.5907 (0.5717/0.6269/0.5735) | 18.01 (17.39/19.17/17.48) | 0.1986 (0.2072/0.1901/0.1985) | 0.04895 (0.005965/0.1303/0.01053) | 0.998 (0.9983/0.9972/0.9986) | 1.129 (1.119/1.147/1.119) | 8.333 (5/10/10) | 0 (0/0/0) |
 
 ## fp8: paired difference vs passthrough (same trace per seed)
 
-| policy | metric | per-seed difference | mean | same sign in every seed |
-|---|---|---|---|---|
-| hard_cap | attainment | 0.3879/0.4069/0.3485 | 0.3811 | yes |
-| hard_cap | goodput_rps | 11.8/12.45/10.63 | 11.62 | yes |
-| hard_cap | rejection_rate | 0.2093/0.2094/0.2089 | 0.2092 | yes |
-| hard_cap | attainment_burst | 0.007494/0.005611/0.004781 | 0.005962 | yes |
-| hard_cap | attainment_recovery | 0.9006/0.9411/0.816 | 0.8859 | yes |
-| hard_cap | ttft_p95_burst_s | -270.6/-274.1/-258.1 | -267.6 | yes |
-| hard_cap | time_to_recover_s | -820/-745 | -782.5 | yes |
-| hard_cap | time_to_recover_attainment_s | -810/-735 | -772.5 | yes |
-| bounded_queue | attainment | 0.3861/0.4595/0.3511 | 0.3989 | yes |
-| bounded_queue | goodput_rps | 11.74/14.05/10.7 | 12.17 | yes |
-| bounded_queue | rejection_rate | 0.2072/0.1901/0.1985 | 0.1986 | yes |
-| bounded_queue | attainment_burst | 0.003671/0.1288/0.009866 | 0.04745 | yes |
-| bounded_queue | attainment_recovery | 0.9006/0.9414/0.8167 | 0.8862 | yes |
-| bounded_queue | ttft_p95_burst_s | -269.7/-273.2/-257.2 | -266.7 | yes |
-| bounded_queue | time_to_recover_s | -815/-735 | -775 | yes |
-| bounded_queue | time_to_recover_attainment_s | -810/-735 | -772.5 | yes |
+Means use available pairs only. Sign agreement requires at least two seeds and complete pairing. Recovery times are limited to the observation window.
+
+| policy | metric | seed: difference | paired/total | mean | same sign in every seed |
+|---|---|---|---|---|---|
+| hard_cap | attainment | 1: 0.3879 / 2: 0.4069 / 3: 0.3485 | 3/3 | 0.3811 | yes |
+| hard_cap | goodput_rps | 1: 11.8 / 2: 12.45 / 3: 10.63 | 3/3 | 11.62 | yes |
+| hard_cap | rejection_rate | 1: 0.2093 / 2: 0.2094 / 3: 0.2089 | 3/3 | 0.2092 | yes |
+| hard_cap | attainment_burst | 1: 0.007494 / 2: 0.005611 / 3: 0.004781 | 3/3 | 0.005962 | yes |
+| hard_cap | attainment_recovery | 1: 0.9006 / 2: 0.9411 / 3: 0.816 | 3/3 | 0.8859 | yes |
+| hard_cap | ttft_p95_burst_s | 1: -270.6 / 2: -274.1 / 3: -258.1 | 3/3 | -267.6 | yes |
+| hard_cap | time_to_recover_s | 1: -820 / 2: n/a (passthrough: recovery not observed) / 3: -745 | 2/3 | -782.5 | n/a |
+| hard_cap | time_to_recover_attainment_s | 1: -810 / 2: n/a (passthrough: recovery not observed) / 3: -735 | 2/3 | -772.5 | n/a |
+| bounded_queue | attainment | 1: 0.3861 / 2: 0.4595 / 3: 0.3511 | 3/3 | 0.3989 | yes |
+| bounded_queue | goodput_rps | 1: 11.74 / 2: 14.05 / 3: 10.7 | 3/3 | 12.17 | yes |
+| bounded_queue | rejection_rate | 1: 0.2072 / 2: 0.1901 / 3: 0.1985 | 3/3 | 0.1986 | yes |
+| bounded_queue | attainment_burst | 1: 0.003671 / 2: 0.1288 / 3: 0.009866 | 3/3 | 0.04745 | yes |
+| bounded_queue | attainment_recovery | 1: 0.9006 / 2: 0.9414 / 3: 0.8167 | 3/3 | 0.8862 | yes |
+| bounded_queue | ttft_p95_burst_s | 1: -269.7 / 2: -273.2 / 3: -257.2 | 3/3 | -266.7 | yes |
+| bounded_queue | time_to_recover_s | 1: -815 / 2: n/a (passthrough: recovery not observed) / 3: -735 | 2/3 | -775 | n/a |
+| bounded_queue | time_to_recover_attainment_s | 1: -810 / 2: n/a (passthrough: recovery not observed) / 3: -735 | 2/3 | -772.5 | n/a |
